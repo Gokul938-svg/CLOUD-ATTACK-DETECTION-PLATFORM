@@ -1,523 +1,151 @@
-
-import streamlit as st
+import json
 import pandas as pd
-import textwrap
+import streamlit as st
 
-from database import get_recent_events
+from database import get_all_events, get_alerts
 
-
-# -----------------------------------------
-# 1. PAGE CONFIGURATION
-# -----------------------------------------
-
-st.set_page_config(
-    page_title="Cloud Attack Detection Platform",
-    page_icon=None,
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
-
-
-# -----------------------------------------
-# 2. CUSTOM DESIGN
-# -----------------------------------------
-
+st.set_page_config(page_title="Cloud Attack Detection Platform", page_icon="🛡️", layout="wide")
 st.markdown("""
 <style>
-
-.stApp {
-    background: #0B1120;
-    color: #E5E7EB;
-}
-
-[data-testid="stSidebar"] {
-    background: #111C30;
-    border-right: 1px solid #263650;
-}
-
-.block-container {
-    padding-top: 2rem;
-    padding-bottom: 2rem;
-}
-
-h1 {
-    color: #F8FAFC;
-    font-weight: 750;
-}
-
-h2, h3 {
-    color: #E2E8F0;
-}
-
-.metric-card {
-    padding: 22px;
-    border-radius: 14px;
-    min-height: 125px;
-    border: 1px solid #334155;
-    background: linear-gradient(135deg, #172B48, #172033);
-}
-
-.metric-label {
-    color: #A9BBD4;
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-.metric-value {
-    color: #FFFFFF;
-    font-size: 32px;
-    font-weight: 750;
-    margin-top: 10px;
-}
-
-.metric-note {
-    color: #93C5FD;
-    font-size: 12px;
-    margin-top: 5px;
-}
-
-.section-card {
-    background: #111C30;
-    padding: 18px;
-    border: 1px solid #263650;
-    border-radius: 14px;
-}
-
-div[data-testid="stDataFrame"] {
-    border: 1px solid #263650;
-    border-radius: 10px;
-}
-
-.stButton > button {
-    background: #2563EB;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-weight: 600;
-}
-
-.stButton > button:hover {
-    background: #1D4ED8;
-    color: white;
-    border: none;
-}
-
+.stApp {background:#0B1120;color:#E5E7EB}
+[data-testid="stSidebar"] {background:#111C30}
+.block-container {padding-top:1.5rem}
+h1,h2,h3 {color:#F8FAFC}
+div[data-testid="stDataFrame"] {border:1px solid #334155;border-radius:10px}
 </style>
 """, unsafe_allow_html=True)
 
+@st.cache_data(ttl=15)
+def load_data():
+    return pd.DataFrame(get_all_events()), pd.DataFrame(get_alerts())
 
-# -----------------------------------------
-# 3. LOAD DATABASE EVENTS
-# -----------------------------------------
-
-@st.cache_data(ttl=30)
-def load_events():
-
-    events = get_recent_events()
-
-    return pd.DataFrame(events)
-
-
-# Refresh button
 if st.sidebar.button("Refresh Dashboard"):
-
     st.cache_data.clear()
-
     st.rerun()
 
-
-df = load_events()
-
-
-# -----------------------------------------
-# 4. SIDEBAR NAVIGATION
-# -----------------------------------------
-
+events_df, alerts_df = load_data()
 st.sidebar.title("CLOUD SECURITY")
-
-st.sidebar.caption("Monitoring and Analysis Platform")
-
-st.sidebar.divider()
-
-page = st.sidebar.radio(
-    "NAVIGATION",
-    [
-        "Overview",
-        "All Events",
-        "Activity Analysis"
-    ]
-)
-
-st.sidebar.divider()
-
-st.sidebar.caption("DATA SOURCE")
-
-st.sidebar.write("AWS CloudTrail")
-
-st.sidebar.caption("HISTORY WINDOW")
-
-st.sidebar.write("Last 7 days")
-
-
-# -----------------------------------------
-# 5. DATA PREPARATION
-# -----------------------------------------
-
-if not df.empty:
-
-    df["event_time"] = pd.to_datetime(
-        df["event_time"],
-        utc=True,
-        errors="coerce"
-    )
-
-    df = df.dropna(subset=["event_time"])
-
-    df["event_date"] = (
-        df["event_time"].dt.strftime("%Y-%m-%d")
-    )
-
-
-# -----------------------------------------
-# 6. DASHBOARD HEADER
-# -----------------------------------------
-
+st.sidebar.caption("AWS CloudTrail Monitoring & Detection")
+page = st.sidebar.radio("NAVIGATION", [
+    "Overview", "All CloudTrail Events", "Security Alerts",
+    "Behaviour Analysis", "Severity Analysis", "Event Investigation"
+])
+st.sidebar.caption("Region filter defaults to All Regions")
 st.title("Cloud Attack Detection Platform")
+st.caption("Centralized multi-region CloudTrail monitoring | Rule-based detection")
 
-st.caption(
-    "AWS CloudTrail Security Monitoring Dashboard"
-)
+if not events_df.empty:
+    for col in ("event_time",):
+        events_df[col] = pd.to_datetime(events_df[col], utc=True, errors="coerce")
+    events_df = events_df.dropna(subset=["event_time"])
+    regions = ["All Regions"] + sorted(events_df["aws_region"].dropna().unique().tolist())
+    selected_region = st.sidebar.selectbox("AWS Region", regions, index=0)
+    if selected_region != "All Regions":
+        view_events = events_df[events_df["aws_region"] == selected_region].copy()
+    else:
+        view_events = events_df.copy()
+else:
+    view_events = events_df
+    selected_region = "All Regions"
 
-st.divider()
-
-
-# -----------------------------------------
-# 7. OVERVIEW PAGE
-# -----------------------------------------
+if not alerts_df.empty:
+    alerts_df["timestamp"] = pd.to_datetime(alerts_df["timestamp"], utc=True, errors="coerce")
+    if selected_region != "All Regions":
+        alerts_view = alerts_df[alerts_df["aws_region"] == selected_region].copy()
+    else:
+        alerts_view = alerts_df.copy()
+else:
+    alerts_view = alerts_df
 
 if page == "Overview":
-
     st.subheader("Security Overview")
-
-    if not df.empty:
-
-        total_events = len(df)
-
-        total_identities = df["username"].nunique()
-
-        failed_events = (
-            df["error_code"].notna().sum()
-        )
-
-        events_without_errors = (
-            total_events - failed_events
-        )
-
-        # Metric cards
-        col1, col2, col3, col4 = st.columns(4)
-
-        metrics = [
-            (
-                col1,
-                "TOTAL EVENTS",
-                total_events,
-                "Last 7 days"
-            ),
-            (
-                col2,
-                "IDENTITIES",
-                total_identities,
-                "Unique identity names"
-            ),
-            (
-                col3,
-                "FAILED EVENTS",
-                failed_events,
-                "Events with error codes"
-            ),
-            (
-                col4,
-                "WITHOUT ERRORS",
-                events_without_errors,
-                "No error code recorded"
-            )
-        ]
-
-        for column, label, value, note in metrics:
-
-            with column:
-
-                # FIX: Remove indentation from HTML
-                card_html = textwrap.dedent(f"""
-                    <div class="metric-card">
-                        <div class="metric-label">{label}</div>
-                        <div class="metric-value">{value:,}</div>
-                        <div class="metric-note">{note}</div>
-                    </div>
-                """).strip()
-
-                st.markdown(
-                    card_html,
-                    unsafe_allow_html=True
-                )
-
-
-        st.write("")
-
-        # Event activity chart
-        st.subheader("Event Activity")
-
-        daily_events = (
-            df.groupby("event_date")
-            .size()
-            .reset_index(name="Event Count")
-        )
-
-        daily_events = daily_events.sort_values(
-            "event_date"
-        )
-
-        st.line_chart(
-            daily_events.set_index("event_date"),
-            y="Event Count",
-            color="#38BDF8"
-        )
-
-
-        # Identity and event analysis
-        left, right = st.columns(2)
-
+    if view_events.empty:
+        st.info("No CloudTrail events are stored yet. Run python main.py to collect logs.")
+    else:
+        c1,c2,c3,c4 = st.columns(4)
+        c1.metric("Total Events", f"{len(view_events):,}")
+        c2.metric("Identities", f"{view_events['username'].nunique():,}")
+        c3.metric("Regions", f"{view_events['aws_region'].nunique():,}")
+        c4.metric("Security Alerts", f"{len(alerts_view):,}")
+        st.subheader("Events by AWS Region")
+        st.bar_chart(view_events.groupby("aws_region").size().sort_values(ascending=False))
+        left,right = st.columns(2)
         with left:
-
             st.subheader("Events by Identity")
-
-            identity_counts = (
-                df.groupby("username")
-                .size()
-                .sort_values(ascending=False)
-            )
-
-            st.bar_chart(
-                identity_counts,
-                color="#818CF8"
-            )
-
+            st.bar_chart(view_events.groupby("username").size().sort_values(ascending=False).head(12))
         with right:
-
-            st.subheader("Most Frequent Events")
-
-            event_counts = (
-                df.groupby("event_name")
-                .size()
-                .sort_values(ascending=False)
-                .head(10)
-            )
-
-            st.bar_chart(
-                event_counts,
-                color="#34D399"
-            )
-
-
-        st.caption(
-            "Failed events are not automatically security attacks. "
-            "Detection rules will classify suspicious activity separately."
-        )
-
-    else:
-
-        st.warning(
-            "No events found in the last 7 days."
-        )
-
-
-# -----------------------------------------
-# 8. ALL EVENTS PAGE
-# -----------------------------------------
-
-elif page == "All Events":
-
-    st.subheader("All CloudTrail Events")
-
-    if not df.empty:
-
-        search = st.text_input(
-            "Search events",
-            placeholder="Search username, event name, IP..."
-        )
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            identities = [
-                "All identities"
-            ] + sorted(
-                df["username"].dropna().unique().tolist()
-            )
-
-            selected_identity = st.selectbox(
-                "Filter by identity",
-                identities
-            )
-
-        with col2:
-
-            event_types = [
-                "All events"
-            ] + sorted(
-                df["event_name"].dropna().unique().tolist()
-            )
-
-            selected_event = st.selectbox(
-                "Filter by event name",
-                event_types
-            )
-
-
-        filtered_df = df.copy()
-
-        if selected_identity != "All identities":
-
-            filtered_df = filtered_df[
-                filtered_df["username"] == selected_identity
-            ]
-
-        if selected_event != "All events":
-
-            filtered_df = filtered_df[
-                filtered_df["event_name"] == selected_event
-            ]
-
-        if search:
-
-            search_columns = [
-                "username",
-                "event_name",
-                "source_ip",
-                "event_source"
-            ]
-
-            mask = pd.Series(
-                False,
-                index=filtered_df.index
-            )
-
-            for column in search_columns:
-
-                mask |= (
-                    filtered_df[column]
-                    .fillna("")
-                    .astype(str)
-                    .str.contains(
-                        search,
-                        case=False,
-                        regex=False
-                    )
-                )
-
-            filtered_df = filtered_df[mask]
-
-
-        st.write(
-            f"Showing {len(filtered_df):,} events"
-        )
-
-        st.dataframe(
-            filtered_df,
-            use_container_width=True,
-            hide_index=True
-        )
-
-    else:
-
-        st.warning("No events available.")
-
-
-# -----------------------------------------
-# 9. ACTIVITY ANALYSIS PAGE
-# -----------------------------------------
-
-elif page == "Activity Analysis":
-
-    st.subheader("Identity and Activity Analysis")
-
-    if not df.empty:
-
-        identity_summary = (
-            df.groupby("username")
-            .agg(
-                Total_Events=("event_id", "count"),
-                Failed_Events=(
-                    "error_code",
-                    lambda x: x.notna().sum()
-                ),
-                Unique_Actions=("event_name", "nunique")
-            )
-            .reset_index()
-            .sort_values(
-                "Total_Events",
-                ascending=False
-            )
-        )
-
-        st.write("Identity Activity Summary")
-
-        st.dataframe(
-            identity_summary,
-            use_container_width=True,
-            hide_index=True
-        )
-
-
-        st.subheader("Event Error Analysis")
-
-        error_events = df[
-            df["error_code"].notna()
-        ]
-
-        if not error_events.empty:
-
-            error_summary = (
-                error_events.groupby("error_code")
-                .size()
-                .reset_index(name="Count")
-                .sort_values(
-                    "Count",
-                    ascending=False
-                )
-            )
-
-            st.bar_chart(
-                error_summary.set_index("error_code"),
-                color="#F87171"
-            )
-
-            st.dataframe(
-                error_summary,
-                use_container_width=True,
-                hide_index=True
-            )
-
+            st.subheader("Most Frequent API Activities")
+            st.bar_chart(view_events.groupby("event_name").size().sort_values(ascending=False).head(12))
+        st.subheader("Latest Security Alerts")
+        if not alerts_view.empty:
+            st.dataframe(alerts_view.sort_values("timestamp", ascending=False).head(10), use_container_width=True, hide_index=True)
         else:
+            st.success("No alerts generated for the selected region.")
 
-            st.info("No events with error codes found.")
-
+elif page == "All CloudTrail Events":
+    st.subheader("All CloudTrail Events")
+    if view_events.empty:
+        st.info("No events available.")
     else:
+        a,b,c = st.columns(3)
+        identities = ["All Identities"] + sorted(view_events["username"].fillna("Unknown").unique().tolist())
+        usersel = a.selectbox("Identity", identities)
+        names = ["All Event Names"] + sorted(view_events["event_name"].dropna().unique().tolist())
+        namesel = b.selectbox("Event Name", names)
+        search = c.text_input("Search user / IP / action")
+        filtered = view_events.copy()
+        if usersel != "All Identities": filtered = filtered[filtered["username"] == usersel]
+        if namesel != "All Event Names": filtered = filtered[filtered["event_name"] == namesel]
+        if search:
+            mask = filtered.astype(str).apply(lambda col: col.str.contains(search, case=False, regex=False)).any(axis=1)
+            filtered = filtered[mask]
+        st.caption(f"Showing {len(filtered):,} events | Region: {selected_region}")
+        cols = [x for x in ["event_time","username","identity_type","event_name","event_source","source_ip","aws_region","error_code","login_result","mfa_used"] if x in filtered]
+        st.dataframe(filtered[cols].sort_values("event_time", ascending=False), use_container_width=True, hide_index=True)
 
-        st.warning("No events available for analysis.")
+elif page == "Security Alerts":
+    st.subheader("Security Alerts")
+    if alerts_view.empty:
+        st.info("No alerts stored yet. Run python main.py to execute the detection engine.")
+    else:
+        sev = st.multiselect("Severity", ["Critical","High","Medium","Low"], default=["Critical","High","Medium","Low"])
+        filtered = alerts_view[alerts_view["severity"].isin(sev)].copy()
+        st.dataframe(filtered.sort_values("timestamp", ascending=False), use_container_width=True, hide_index=True)
 
+elif page == "Behaviour Analysis":
+    st.subheader("Behaviour Analysis")
+    if view_events.empty: st.info("No event data available.")
+    else:
+        st.write("Activity volume by identity")
+        st.dataframe(view_events.groupby("username").agg(Total_Events=("event_id","count"), Unique_Actions=("event_name","nunique"), Unique_IPs=("source_ip","nunique"), Regions=("aws_region","nunique")).reset_index().sort_values("Total_Events",ascending=False), use_container_width=True, hide_index=True)
+        st.write("Activity by region and identity")
+        st.dataframe(view_events.groupby(["username","aws_region"]).size().reset_index(name="Event_Count"), use_container_width=True, hide_index=True)
 
-# -----------------------------------------
-# 10. FOOTER
-# -----------------------------------------
+elif page == "Severity Analysis":
+    st.subheader("Severity Analysis")
+    if alerts_view.empty: st.info("No alerts available for severity analysis.")
+    else:
+        counts = alerts_view.groupby("severity").size().reindex(["Critical","High","Medium","Low"], fill_value=0)
+        st.bar_chart(counts)
+        st.dataframe(alerts_view.groupby(["severity","detection_type"]).size().reset_index(name="Alert_Count"), use_container_width=True, hide_index=True)
+
+elif page == "Event Investigation":
+    st.subheader("Event Investigation")
+    if view_events.empty: st.info("No events available.")
+    else:
+        choices = view_events.sort_values("event_time", ascending=False)
+        labels = {f"{r.event_time} | {r.username} | {r.event_name} | {r.event_id}": r.event_id for r in choices.itertuples()}
+        selected = st.selectbox("Select an event", list(labels.keys()))
+        row = view_events[view_events["event_id"] == labels[selected]].iloc[0]
+        st.json({k: (None if pd.isna(v) else v) for k,v in row.to_dict().items() if k != "raw_event"})
+        raw = row.get("raw_event")
+        if raw and isinstance(raw, str):
+            try: st.json(json.loads(raw))
+            except ValueError: st.code(raw)
+        elif raw:
+            st.json(raw)
+        else:
+            st.warning("Original raw JSON is not available for this older event. Newly ingested events preserve it.")
 
 st.divider()
-
-st.caption(
-    "Cloud Attack Detection Platform | "
-    "AWS CloudTrail Monitoring | "
-    "Event history: Last 7 days"
-)
+st.caption("Cloud Attack Detection Platform | AWS CloudTrail | Rule-Based Detection")
