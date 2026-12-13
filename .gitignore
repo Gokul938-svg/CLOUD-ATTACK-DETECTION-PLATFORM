@@ -34,3 +34,6 @@ Thumbs.db
 
 # Local backup copies
 /backup/
+
+dashboard_env/
+streamlit_test.py
