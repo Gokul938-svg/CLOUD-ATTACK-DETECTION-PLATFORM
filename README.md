@@ -2,25 +2,25 @@
 
 ### Cloud Security Monitoring and Suspicious Activity Detection
 
-**Project Status:** 🚧 Under Development
+**Project Status:** 🚧 In Progress
 
 ## 📌 1. Project Overview
 
 The **Cloud Attack Detection Platform** is a Python-based cloud security monitoring system designed to collect, process, and analyze AWS CloudTrail logs to identify potentially suspicious activities in an AWS environment.
 
-The platform uses rule-based detection techniques to identify suspicious user activities, failed login attempts, IAM changes, unusual API activity, and other security-related events.
+The platform integrates AWS CloudTrail, Amazon S3, Python-based detection rules, and SQLite to monitor cloud activities and identify suspicious events.
 
-The project aims to provide centralized security monitoring through a Streamlit dashboard with alert management, behaviour analysis, and severity classification.
+A Streamlit dashboard provides centralized visibility into CloudTrail events, security alerts, user activity, and severity analysis.
 
 ## 🎯 2. Project Objectives
 
 - Monitor AWS account activities using AWS CloudTrail.
-- Automatically collect and process CloudTrail JSON logs.
-- Detect potentially suspicious activities using Python-based detection rules.
+- Collect and process CloudTrail JSON logs from Amazon S3.
+- Detect suspicious activities using Python-based detection rules.
 - Generate security alerts with severity levels.
 - Analyze user behaviour and API activities.
-- Provide a centralized security monitoring dashboard.
-- Identify unusual activities in the AWS environment.
+- Provide centralized cloud security monitoring through a dashboard.
+- Support investigation of suspicious AWS activities.
 
 ## 🛠️ 3. Technologies Used
 
@@ -31,10 +31,9 @@ The project aims to provide centralized security monitoring through a Streamlit 
 | Amazon S3 | CloudTrail log storage |
 | Python 3.11 | Application development |
 | Boto3 | AWS service integration |
-| Pandas | Data processing |
 | SQLite | Database storage |
 | Streamlit | Dashboard development |
-| JSON | CloudTrail log format |
+| JSON | CloudTrail event format |
 | AWS CLI | AWS management |
 | Visual Studio Code | Development environment |
 
@@ -68,96 +67,108 @@ The project aims to provide centralized security monitoring through a Streamlit 
           Streamlit Dashboard
 ```
 
-## 🔍 5. Main Modules
+## 🔍 5. Main Modules and Development Progress
 
 ### 5.1 Detection Engine
 
-The Detection Engine uses Python-based rule detection to identify potentially suspicious activities from AWS CloudTrail events.
+**Status: Implemented**
 
-**Detection features:**
+The Detection Engine uses Python-based rules to analyze AWS CloudTrail events and identify potentially suspicious activities.
+
+Implemented detection features:
 
 - [x] Failed Login Detection
 - [x] Repeated Failed Login Detection
 - [x] Brute Force Attack Detection
-- [x] IAM Privilege Escalation Detection
-- [x] IAM Policy Modification Detection
+- [x] IAM Privilege Change Detection
 - [x] Access Key Creation Detection
 - [x] Suspicious API Activity Detection
 - [x] S3 Bucket Policy Change Detection
 - [x] CloudTrail Tampering Detection
-- [x] Unusual API Activity Detection
+- [x] Security Group Exposure Detection
 - [x] Unusual IP / Region Detection
 
-*Note: Detection rules have been implemented and are undergoing testing and refinement.*
+Detection rules are implemented and are undergoing testing and refinement.
 
 ### 5.2 Alert Management
 
+**Status: Planned – Next Development Phase**
+
 Planned features:
 
-- [ ] Create Alerts Database Table
-- [ ] Automatic Alert Generation
-- [ ] Store Username / Identity
-- [ ] Store Event / Action
-- [ ] Store Source IP
-- [ ] Store Timestamp
-- [ ] Store Suspicious Reason
-- [ ] Store Severity
-- [ ] Avoid Duplicate Alerts
-- [ ] Alert Investigation Details
+- [ ] Alert Investigation Workflow
+- [ ] Alert Status Management
+- [ ] Assign Alerts for Investigation
+- [ ] Investigation Notes
+- [ ] Alert Filtering and Prioritization
+- [ ] Alert History
 
 ### 5.3 Behaviour Analysis
 
-Planned features:
+**Status: Basic Analysis Implemented**
 
-- [ ] User Activity Tracking
-- [ ] Identity-wise Event Analysis
-- [ ] Failed Login Pattern Analysis
-- [ ] API Frequency Analysis
-- [ ] Unusual Activity Detection
-- [ ] New IP Detection
-- [ ] Normal vs Suspicious Behaviour Comparison
+The dashboard provides activity-based analysis of CloudTrail events.
+
+Current and planned features:
+
+- [x] Identity-wise Event Analysis
+- [x] User Activity Statistics
+- [x] Behaviour Analysis Dashboard
+- [ ] Advanced User Behaviour Baselines
+- [ ] New IP Detection and Behaviour Comparison
+- [ ] Normal vs Suspicious Behaviour Analysis
 
 ### 5.4 Severity Analysis
 
-Planned features:
+**Status: Implemented**
 
-- [ ] Critical Severity Classification
-- [ ] High Severity Classification
-- [ ] Medium Severity Classification
-- [ ] Low Severity Classification
-- [ ] Rule-based Severity Assignment
-- [ ] Severity-wise Alert Count
+Security alerts are classified according to severity levels.
 
-### 5.5 Dashboard Enhancement
+- [x] Critical Severity Classification
+- [x] High Severity Classification
+- [x] Medium Severity Classification
+- [x] Low Severity Classification
+- [x] Rule-based Severity Assignment
+- [x] Severity-wise Alert Analysis
 
-Planned features:
+### 5.5 Streamlit Dashboard
 
-- [ ] Overview Page Enhancement
-- [ ] All Events Page
-- [ ] Security Alerts Page
-- [ ] Behaviour Analysis Page
-- [ ] Severity Analysis Page
-- [ ] Event Investigation Page
-- [ ] Alert Details View
-- [ ] Dashboard Auto Refresh
-- [ ] Search and Filtering
-- [ ] Charts and Statistics
+**Status: Implemented**
 
-### 5.6 Automatic Collection
+The Streamlit dashboard provides a centralized interface for monitoring AWS CloudTrail events and security alerts.
 
-Planned features:
+Implemented dashboard pages:
 
-- [ ] Continuous CloudTrail Event Collection
-- [ ] Automatic Collector Scheduling
-- [ ] Automatic Database Updates
-- [ ] Automatic Detection Execution
-- [ ] Automatic Alert Generation
-- [ ] Dashboard Data Refresh
-- [ ] Error Handling and Logging
+- [x] Overview
+- [x] All CloudTrail Events
+- [x] Security Alerts
+- [x] Behaviour Analysis
+- [x] Severity Analysis
+- [x] Event Investigation
+- [x] Ingestion Monitoring
+- [x] Data Refresh and Log Collection Controls
+- [x] Search and Filtering
 
-*Current progress: S3-based CloudTrail log ingestion and database event processing have been implemented and tested. Continuous scheduling and remaining automation features are planned.*
+### 5.6 Automatic CloudTrail Collection
+
+**Status: S3 Ingestion Implemented – Scheduling Planned**
+
+Current implementation:
+
+- [x] AWS S3 Connection
+- [x] CloudTrail Region Discovery
+- [x] Recent CloudTrail Log Collection
+- [x] Gzip JSON Log Processing
+- [x] Event Normalization
+- [x] SQLite Database Storage
+- [x] Processed Object Tracking
+- [x] ETag-based Duplicate Processing Prevention
+- [ ] Continuous Scheduled Collection
+- [ ] Automated Background Monitoring
 
 ### 5.7 Live Testing with Employee1
+
+**Status: Planned**
 
 Planned testing activities:
 
@@ -169,12 +180,12 @@ Planned testing activities:
 - [ ] Suspicious API Testing
 - [ ] Alert Generation Verification
 - [ ] Severity Verification
-- [ ] Dashboard Live Alert Verification
+- [ ] Dashboard Verification
 - [ ] False Positive Testing
 
 ### 5.8 Final Project Preparation
 
-Planned activities:
+**Status: In Progress**
 
 - [ ] Complete System Testing
 - [ ] Database Validation
@@ -185,12 +196,36 @@ Planned activities:
 - [ ] Data Flow Diagram
 - [ ] Project Screenshots
 - [ ] Project Documentation
-- [ ] Project Report
+- [ ] Final Project Report
 - [ ] Presentation Slides
 - [ ] Viva Questions and Answers
 - [ ] Final Demonstration Preparation
 
-## 📂 6. Project Structure
+## 📸 6. Dashboard Screenshots
+
+The following screenshots will demonstrate the dashboard interface and its monitoring capabilities.
+
+### 6.1 Overview Dashboard
+
+![Overview Dashboard](screenshots/overview.png)
+
+### 6.2 Security Alerts
+
+![Security Alerts](screenshots/security-alerts.png)
+
+### 6.3 Behaviour Analysis
+
+![Behaviour Analysis](screenshots/behaviour-analysis.png)
+
+### 6.4 Severity Analysis
+
+![Severity Analysis](screenshots/severity-analysis.png)
+
+### 6.5 Event Investigation
+
+![Event Investigation](screenshots/event-investigation.png)
+
+## 📂 7. Project Structure
 
 ```text
 CloudAttackDetectionPlatform/
@@ -205,12 +240,17 @@ CloudAttackDetectionPlatform/
 ├── sample_event.json
 ├── requirements.txt
 ├── .gitignore
-└── README.md
+├── README.md
+│
+└── screenshots/
+    ├── overview.png
+    ├── security-alerts.png
+    ├── behaviour-analysis.png
+    ├── severity-analysis.png
+    └── event-investigation.png
 ```
 
-*The project structure may be updated as development progresses.*
-
-## ⚙️ 7. Installation and Setup
+## ⚙️ 8. Installation and Setup
 
 ### Step 1: Clone the Repository
 
@@ -252,11 +292,11 @@ Configure an AWS CLI profile with the required permissions for CloudTrail and S3
 aws configure --profile security-analyst
 ```
 
-Do not upload AWS access keys or secret keys to GitHub.
+Never upload AWS access keys or secret keys to GitHub.
 
 ### Step 7: Run the Application
 
-Run the main Python application:
+Run the main application:
 
 ```bash
 python main.py
@@ -265,38 +305,35 @@ python main.py
 Launch the Streamlit dashboard:
 
 ```bash
-streamlit run dashboard.py
+python -m streamlit run dashboard.py
 ```
 
-## 🔐 8. Security Considerations
+## 🔐 9. Security Considerations
 
 - Keep AWS credentials and secret keys private.
 - Follow the principle of least privilege when configuring IAM permissions.
-- Do not upload AWS credentials to GitHub.
+- Never upload AWS credentials to GitHub.
 - Do not upload local database files or raw CloudTrail logs.
 - Protect sensitive account information and user activity.
 - Perform security testing in a controlled AWS environment.
 
-## 🚀 9. Future Enhancements
+## 🚀 10. Future Enhancements
 
+- Alert investigation and status management.
 - Advanced user behaviour analysis.
-- Automated alert investigation.
+- Continuous scheduled CloudTrail collection.
+- Automated security monitoring.
 - Improved detection accuracy.
-- Continuous security monitoring.
-- Scheduled CloudTrail collection.
-- Interactive security analytics.
-- Enhanced dashboard visualizations.
 - False-positive reduction.
+- Enhanced security analytics and reporting.
 
-## 🎓 10. Project Information
+## 🎓 11. Project Information
 
 **Project Title:** Cloud Attack Detection Platform
 
 **Subtitle:** Cloud Security Monitoring and Suspicious Activity Detection
 
 **Project Type:** College Final Year Project
-
-**Development Status:** In Progress
 
 **Cloud Platform:** Amazon Web Services (AWS)
 
